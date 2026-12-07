@@ -3,7 +3,7 @@ window.__jsUp = true
 ;(function () {
   const D = window.HT_DATA, HT = window.HT
   const $ = s => document.querySelector(s)
-  const V = '?v=1'
+  const V = '?v=2'
   const IDS = Object.keys(D.WOMEN)
   const wait = ms => new Promise(r => setTimeout(r, ms * (window.__htFast ? 0.03 : 1)))
   const src = n => 'img/' + n + '.webp' + V

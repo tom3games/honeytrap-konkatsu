@@ -4,4 +4,4 @@
 - [x] 画面（index.html / game.js）・絵16枚＋会場（codex_imagegen）
 - [x] 人生崩壊の演出・結果画面・称号・エンディング収集（初版）
 - [x] 検査（verify.mjs ALL OK 26・スクショ目視・ai_tells NG0）
-- [ ] 公開（tom3games）・横丁
+- [x] 公開（tom3games）・横丁デプロイ済み・ad-audit 0/4・fit-check NG0・iOS シミュレーターで起動確認
