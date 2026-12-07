@@ -1,6 +1,6 @@
 # 素材の出所
 
-人物と会場の写真風の絵は、架空の人物・場所として画像生成したもの（実在の人物ではありません）。
+人物と会場の絵は架空のものです（実在の人物ではありません）。
 
 ## 音
 - snd/bgm.mp3: Bossa Shop Theme, in Low-Fi and HD / SpringySpringo / CC0 を選択（CC-BY 3.0 と二重）
