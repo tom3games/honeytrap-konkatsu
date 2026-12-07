@@ -3,8 +3,11 @@ window.__jsUp = true
 ;(function () {
   const D = window.HT_DATA, HT = window.HT
   const $ = s => document.querySelector(s)
-  const V = '?v=2'
+  const V = '?v=3'
   const IDS = Object.keys(D.WOMEN)
+  // 絵は顔ごと。裏の版は顔の絵を使い、正体の発表だけ別の絵（rimg）
+  const face = id => D.WOMEN[id].face || id
+  const rimg = id => D.WOMEN[id].rimg || face(id) + '_r'
   const wait = ms => new Promise(r => setTimeout(r, ms * (window.__htFast ? 0.03 : 1)))
   const src = n => 'img/' + n + '.webp' + V
   const man = n => n >= 10000 ? (Math.round(n / 1000) / 10) + '億円' : n > 0 ? n + '万円' : '0円'
@@ -13,7 +16,7 @@ window.__jsUp = true
   const IMG = {}
   const loadImg = n => new Promise(res => { if (IMG[n]) return res(); const im = new Image(); im.onload = () => { IMG[n] = im; res() }; im.onerror = () => { console.error('img ' + n); res() }; im.src = src(n) })
   const FIRST = ['reina']
-  const LATER = IDS.flatMap(id => [id, id + '_r']).concat(['collapse']).filter(n => !FIRST.includes(n))
+  const LATER = [...new Set(IDS.flatMap(id => [face(id), rimg(id)]))].concat(['collapse']).filter(n => !FIRST.includes(n))
 
   function muteIco() { $('#bMute').style.opacity = Snd.muted ? 0.45 : 1; $('#bMute').setAttribute('aria-pressed', Snd.muted ? 'true' : 'false') }
   $('#bMute').onclick = () => { Snd.setMute(!Snd.muted); muteIco(); if (!Snd.muted && !$('#vPlay').hidden) ambOn() }
@@ -68,7 +71,7 @@ window.__jsUp = true
     const im = $('#her'); im.classList.add('out'); you(null); herSay(null)
     $('#acts').innerHTML = ''; $('#ask').hidden = true
     await wait(280)
-    im.src = src(P.women[wi].id); plate(); im.classList.remove('out'); Sfx('next')
+    im.src = src(face(P.women[wi].id)); plate(); im.classList.remove('out'); Sfx('next')
     await wait(350)
     await speak(W().hi)
     // 相手からの質問（返し方は3つ）
@@ -149,11 +152,12 @@ window.__jsUp = true
   function brk() {
     return new Promise(res => {
       const r = HT.rng(P.seed * 31 + 7)
-      const cand = HT.shuffle(P.women.map((s, i) => i), r).slice(0, 2)
+      // 噂は、もう会った3人のうち2人（まだ会っていない人の正体を先に漏らさない）
+      const cand = HT.shuffle(P.women.slice(0, wi + 1).map((s, i) => i), r).slice(0, 2)
       const box = $('#brkB'); box.innerHTML = ''
       for (const i of cand) {
         const w = D.WOMEN[P.women[i].id]
-        const b = document.createElement('button'); b.className = 'q'; b.textContent = w.name + 'さんの話をしている' + w.rumor.who.replace(/のひそひそ|の立ち話/, '')
+        const b = document.createElement('button'); b.className = 'q'; b.textContent = w.name + 'さんの噂話'
         b.onclick = async () => {
           $('#brk').hidden = true; Sfx('tap')
           const ru = HT.overhear(D, P, i); memoCount()
@@ -202,7 +206,7 @@ window.__jsUp = true
     const box = $('#thumbs'); box.innerHTML = ''
     P.women.forEach((s, i) => {
       const w = D.WOMEN[s.id], b = document.createElement('button'); b.className = 'th'
-      const f = document.createElement('div'); f.className = 'face'; f.style.backgroundImage = 'url(' + src(s.id) + ')'
+      const f = document.createElement('div'); f.className = 'face'; f.style.backgroundImage = 'url(' + src(face(s.id)) + ')'
       const n = document.createElement('span'); n.textContent = w.fn
       b.append(f, n); b.onclick = () => { Sfx('tap'); selPick(i) }; box.appendChild(b)
     })
@@ -235,10 +239,10 @@ window.__jsUp = true
     if (!id) { return life() }
     const w = D.WOMEN[id]
     show('vReveal'); $('#stamp').className = ''; $('#stamp').innerHTML = ''
-    $('#revImg').src = src(id); $('#revName').textContent = w.name + 'の本当の目的は…'
+    $('#revImg').src = src(face(id)); $('#revName').textContent = w.name + 'の本当の目的は…'
     Snd.duck(0.3, 2.5)
     await step(1600)
-    $('#revImg').src = src(id + '_r'); $('#revImg').classList.remove('flash'); void $('#revImg').offsetWidth; $('#revImg').classList.add('flash')
+    $('#revImg').src = src(rimg(id)); $('#revImg').classList.remove('flash'); void $('#revImg').offsetWidth; $('#revImg').classList.add('flash')
     const st = $('#stamp'), honest = w.truth === 'honest'
     st.style.color = honest ? '#2f7a48' : '#c0201a'
     st.innerHTML = ''; st.append(honest ? '本気' : 'ハニトラ'); const sm = document.createElement('small'); sm.textContent = D.KIND[w.truth]; st.appendChild(sm)
@@ -272,7 +276,7 @@ window.__jsUp = true
     if (v.kind === 'bad') {
       const id = choiceId
       for (const s of v.end.steps) {
-        if (s.her) add('her', s.her, id); else add('sys', s.sys)
+        if (s.her) add('her', s.her, face(id)); else add('sys', s.sys)
         Sfx(s.fx === 'end' ? 'end' : s.fx)
         upd(s)
         if (s.fx === 'bill') bills()
@@ -294,7 +298,7 @@ window.__jsUp = true
       o.append(v.kind === 'single' ? '独身貴族' : v.kind === 'special' ? '逆玉' : '結婚')
       const sm = document.createElement('small'); sm.textContent = v.end.name; o.appendChild(sm)
       o.style.top = '8%'; o.classList.add('go')
-      if (choiceId) { $('#hero').src = src(choiceId + '_r'); $('#hero').classList.add('on') }
+      if (choiceId) { $('#hero').src = src(rimg(choiceId)); $('#hero').classList.add('on') }
       upd({ save: v.end.save, debt: v.end.debt, trust: v.end.trust, mind: v.end.mind })
       Sfx(v.kind === 'single' ? 'win' : 'happy')
       await step(1400)
@@ -325,7 +329,7 @@ window.__jsUp = true
     const v = result
     $('#rTitle').textContent = v.title
     $('#rEnd').textContent = v.end.name
-    $('#rFace').style.backgroundImage = choiceId ? 'url(' + src(choiceId + (D.WOMEN[choiceId].truth === 'honest' ? '' : '_r')) + ')' : 'none'
+    $('#rFace').style.backgroundImage = choiceId ? 'url(' + src(D.WOMEN[choiceId].truth === 'honest' ? face(choiceId) : rimg(choiceId)) + ')' : 'none'
     $('#rFace').hidden = !choiceId
     const L = v.life, sb = $('#rStats'); sb.innerHTML = ''
     for (const [k, val, debt] of [['貯金', man(L.save)], ['借金', man(L.debt), 1], ['信用', L.trust], ['余裕', L.mind]]) {
@@ -336,10 +340,10 @@ window.__jsUp = true
     if (choiceId) {
       const w = D.WOMEN[choiceId], s = P.women.find(x => x.id === choiceId)
       $('#checkH').textContent = '答え合わせ: ' + w.name + 'の伏線'
-      for (const f of HT.foreshadow(D, choiceId, s.got)) {
+      for (const f of HT.foreshadow(D, s)) {
         const d = document.createElement('div'); d.className = 'fs ' + (f.got ? 'got' : 'miss')
         const i = document.createElement('i'); i.textContent = f.got ? '済' : '－'
-        const t = document.createElement('div'); const b = document.createElement('b'); b.textContent = f.got ? f.m : '（見逃し）' + f.src; const sp = document.createElement('span'); sp.textContent = f.k
+        const t = document.createElement('div'); const b = document.createElement('b'); b.textContent = f.got ? (f.pair ? '組み合わせ: ' : '') + f.m : '（見逃し）' + f.src; const sp = document.createElement('span'); sp.textContent = f.k
         t.append(b, sp); d.append(i, t); box.appendChild(d)
       }
     } else $('#checkH').textContent = '答え合わせ'
@@ -347,9 +351,11 @@ window.__jsUp = true
     const h = document.createElement('h4'); h.textContent = choiceId ? 'ほかの人の正体' : '全員の正体'; o.appendChild(h)
     for (const s of P.women) {
       if (s.id === choiceId) continue
-      const w = D.WOMEN[s.id], p = document.createElement('div'), n = HT.foreshadow(D, s.id, s.got)
-      const tr = document.createElement('span'); tr.className = w.truth === 'honest' ? 'hn' : 'tr'; tr.textContent = D.KIND[w.truth]
-      p.append(w.name + '：', tr, '（伏線 ' + n.filter(f => f.got).length + '/' + n.length + '）'); o.appendChild(p)
+      // 正体が分かるのは、伏線を1つ以上つかんだ人だけ（顔で正体を覚えさせない）
+      const w = D.WOMEN[s.id], p = document.createElement('div'), n = HT.foreshadow(D, s), k = n.filter(f => f.got).length
+      const tr = document.createElement('span')
+      if (k) { tr.className = w.truth === 'honest' ? 'hn' : 'tr'; tr.textContent = D.KIND[w.truth] } else { tr.className = 'unk'; tr.textContent = '？' }
+      p.append(w.name + '：', tr, k ? '（伏線 ' + k + '/' + n.length + '）' : '（伏線を取れず、正体は分からないまま）'); o.appendChild(p)
     }
     box.appendChild(o)
     let got = []; try { got = JSON.parse(localStorage.getItem('ht_ends') || '[]') } catch (e) {}

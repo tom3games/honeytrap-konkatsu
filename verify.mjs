@@ -90,14 +90,29 @@ for (const [bn, br] of Object.entries(B)) {
 }
 
 // 2) 全エンディング（本物のクリックで通す）。Chromium で9つ、WebKit で2つ
-const ENDS = { minori: 'happy_minori', reina: 'happy_reina', sayaka: 'special_sayaka', tsubasa: 'happy_tsubasa', yui: 'bad_invest', akari: 'bad_marriage', himari: 'bad_mlm', shizuka: 'bad_gold', '': 'normal_single' }
+const ENDS = { minori: 'happy_minori', minori_t: 'bad_minori', reina: 'happy_reina', reina_t: 'bad_reina', sayaka: 'special_sayaka', sayaka_t: 'bad_sayaka', tsubasa: 'happy_tsubasa', tsubasa_t: 'bad_tsubasa', yui: 'bad_invest', yui_h: 'happy_yui', akari: 'bad_marriage', himari: 'bad_mlm', shizuka: 'bad_gold', shizuka_h: 'happy_shizuka', '': 'normal_single' }
 for (const [who, end] of Object.entries(ENDS)) {
   await t(`chromium 通し → ${end}`, async () => {
     const p = await open(B.chromium)
     const r = await playTo(p, who || null, who === 'yui' ? 'bad' : who === 'sayaka' ? 'happy' : null)
     expect(r.end === end, 'got ' + r.end)
     expect(!p.errs.length, p.errs.join(' | '))
-    const coll = await p.textContent('#coll'); expect(/エンディング 1 \/ 9/.test(coll), coll)
+    const coll = await p.textContent('#coll'); expect(/エンディング 1 \/ 15/.test(coll), coll)
+    // 答え合わせ: 結果の顔は版に合った絵・「見逃し」にその回に出なかった質問が無い・同じ顔が2人いない
+    const chk = await p.evaluate(w => {
+      const D = ht.D, P = ht.P, bad = []
+      const faces = P.women.map(s => D.WOMEN[s.id].face || s.id); if (new Set(faces).size !== faces.length) bad.push('dup face')
+      if (w) {
+        const v = D.WOMEN[w], want = v.truth === 'honest' ? (v.face || w) : (v.rimg || (v.face || w) + '_r')
+        if (!document.querySelector('#rFace').style.backgroundImage.includes('img/' + want + '.webp')) bad.push('face ' + document.querySelector('#rFace').style.backgroundImage)
+        const s = P.women.find(x => x.id === w), shown = new Set(s.qs.map(q => D.Q[q]))
+        const notShown = Object.keys(D.Q).filter(q => !s.qs.includes(q)).map(q => D.Q[q])
+        for (const e of document.querySelectorAll('#checkBody .fs.miss b')) if (notShown.some(t => e.textContent.includes(t)) && !shown.size) bad.push('miss ' + e.textContent)
+        for (const e of document.querySelectorAll('#checkBody .fs.miss b')) { const t = e.textContent.replace('（見逃し）', ''); if (Object.values(D.Q).includes(t) && !shown.has(t)) bad.push('not shown ' + t) }
+      }
+      return bad
+    }, who || null)
+    expect(!chk.length, chk.join(' | '))
     expect(await p.evaluate(() => window.__muteOk ? window.__muteOk() : true), 'sound not muted')
     await p.context().close(); return r.title
   })

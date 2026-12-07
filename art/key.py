@@ -15,9 +15,11 @@ def key(src, size=None):
     return im.resize(size, Image.LANCZOS) if size else im
 def save(im, n, q=80):
     im.save(OUT + n + '.webp', quality=q, method=6); print(n, im.size, os.path.getsize(OUT + n + '.webp') // 1024, 'KB')
+# python key.py minori_x … と名前を渡すと、その絵だけ作り直す（_x は裏の版の正体発表）
+ONLY = sys.argv[1:]
 for g in ['minori', 'reina', 'yui', 'sayaka', 'akari', 'himari', 'tsubasa', 'shizuka', 'collapse']:
-    for s in ['', '_r']:
+    for s in ['', '_r', '_x']:
         f = RAW + '/' + g + s + '.png'
-        if os.path.exists(f): save(key(f, (640, 960)), g + s, 78)
+        if os.path.exists(f) and (not ONLY or g + s in ONLY): save(key(f, (640, 960)), g + s, 78)
 f = RAW + '/bg.png'
-if os.path.exists(f): save(Image.open(f).convert('RGB').resize((768, 1152), Image.LANCZOS), 'bg', 72)
+if os.path.exists(f) and not ONLY: save(Image.open(f).convert('RGB').resize((768, 1152), Image.LANCZOS), 'bg', 72)
