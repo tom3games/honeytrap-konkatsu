@@ -3,7 +3,7 @@ window.__jsUp = true
 ;(function () {
   const D = window.HT_DATA, HT = window.HT
   const $ = s => document.querySelector(s)
-  const V = '?v=3'
+  const V = '?v=4'
   const IDS = Object.keys(D.WOMEN)
   // 絵は顔ごと。裏の版は顔の絵を使い、正体の発表だけ別の絵（rimg）
   const face = id => D.WOMEN[id].face || id
@@ -347,17 +347,6 @@ window.__jsUp = true
         t.append(b, sp); d.append(i, t); box.appendChild(d)
       }
     } else $('#checkH').textContent = '答え合わせ'
-    const o = document.createElement('div'); o.className = 'oth'
-    const h = document.createElement('h4'); h.textContent = choiceId ? 'ほかの人の正体' : '全員の正体'; o.appendChild(h)
-    for (const s of P.women) {
-      if (s.id === choiceId) continue
-      // 正体が分かるのは、伏線を1つ以上つかんだ人だけ（顔で正体を覚えさせない）
-      const w = D.WOMEN[s.id], p = document.createElement('div'), n = HT.foreshadow(D, s), k = n.filter(f => f.got).length
-      const tr = document.createElement('span')
-      if (k) { tr.className = w.truth === 'honest' ? 'hn' : 'tr'; tr.textContent = D.KIND[w.truth] } else { tr.className = 'unk'; tr.textContent = '？' }
-      p.append(w.name + '：', tr, k ? '（伏線 ' + k + '/' + n.length + '）' : '（伏線を取れず、正体は分からないまま）'); o.appendChild(p)
-    }
-    box.appendChild(o)
     let got = []; try { got = JSON.parse(localStorage.getItem('ht_ends') || '[]') } catch (e) {}
     $('#coll').textContent = 'エンディング ' + D.ENDS.filter(e => got.includes(e)).length + ' / ' + D.ENDS.length
     busy = false

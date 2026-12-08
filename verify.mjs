@@ -110,6 +110,18 @@ for (const [who, end] of Object.entries(ENDS)) {
         for (const e of document.querySelectorAll('#checkBody .fs.miss b')) if (notShown.some(t => e.textContent.includes(t)) && !shown.size) bad.push('miss ' + e.textContent)
         for (const e of document.querySelectorAll('#checkBody .fs.miss b')) { const t = e.textContent.replace('（見逃し）', ''); if (Object.values(D.Q).includes(t) && !shown.has(t)) bad.push('not shown ' + t) }
       }
+      // 選んだ人以外の正体が結果のDOMに無い（名前・正体の文言・発表の絵）
+      const end = document.querySelector('#vEnd'), txt = end.innerText + ' ' + end.innerHTML, all = document.documentElement.innerHTML
+      if (end.querySelector('.oth') || /ほかの人|全員の正体|伏線を取れず/.test(txt)) bad.push('others block')
+      for (const s of P.women) {
+        if (s.id === w) continue
+        const o = D.WOMEN[s.id]
+        if (txt.includes(o.name)) bad.push('name ' + o.name)
+        const own = w ? D.WOMEN[w] : null
+        if (o.truth !== (own && own.truth) && txt.includes(D.KIND[o.truth])) bad.push('kind ' + D.KIND[o.truth])
+        const ri = o.rimg || (o.face || s.id) + '_r'
+        if (ri !== (own && (own.rimg || (own.face || w) + '_r')) && all.includes('img/' + ri + '.webp') && !(document.querySelector('#rFace').style.backgroundImage || '').includes(ri)) bad.push('rimg ' + ri)
+      }
       return bad
     }, who || null)
     expect(!chk.length, chk.join(' | '))
